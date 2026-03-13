@@ -3,46 +3,59 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mergington High School Activities</title>
+    <title>Two-Player Tic-Tac-Toe</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header>
-      <h1>Mergington High School</h1>
-      <h2>Extracurricular Activities</h2>
+      <h1>Tick Tock (Tic-Tac-Toe)</h1>
+      <h2>Two Players: X vs O</h2>
     </header>
 
     <main>
-      <section id="activities-container">
-        <h3>Available Activities</h3>
-        <div id="activities-list">
-          <!-- Activities will be loaded here -->
-          <p>Loading activities...</p>
+      <section id="game-container">
+        <h3>Game Board</h3>
+        <p id="status-message" class="message info">Player X's turn</p>
+
+        <div class="board" id="board" role="grid" aria-label="Tic-tac-toe board">
+          <button class="cell" data-index="0" aria-label="Row 1 Column 1"></button>
+          <button class="cell" data-index="1" aria-label="Row 1 Column 2"></button>
+          <button class="cell" data-index="2" aria-label="Row 1 Column 3"></button>
+          <button class="cell" data-index="3" aria-label="Row 2 Column 1"></button>
+          <button class="cell" data-index="4" aria-label="Row 2 Column 2"></button>
+          <button class="cell" data-index="5" aria-label="Row 2 Column 3"></button>
+          <button class="cell" data-index="6" aria-label="Row 3 Column 1"></button>
+          <button class="cell" data-index="7" aria-label="Row 3 Column 2"></button>
+          <button class="cell" data-index="8" aria-label="Row 3 Column 3"></button>
         </div>
       </section>
 
-      <section id="signup-container">
-        <h3>Sign Up for an Activity</h3>
-        <form id="signup-form">
-          <div class="form-group">
-            <label for="email">Student Email:</label>
-            <input type="email" id="email" required placeholder="your-email@mergington.edu" />
+      <section id="scoreboard-container">
+        <h3>Scoreboard</h3>
+        <div class="scoreboard">
+          <div class="score-row">
+            <span>Player X</span>
+            <strong id="score-x">0</strong>
           </div>
-          <div class="form-group">
-            <label for="activity">Select Activity:</label>
-            <select id="activity" required>
-              <option value="">-- Select an activity --</option>
-              <!-- Activity options will be loaded here -->
-            </select>
+          <div class="score-row">
+            <span>Player O</span>
+            <strong id="score-o">0</strong>
           </div>
-          <button type="submit">Sign Up</button>
-        </form>
-        <div id="message" class="hidden"></div>
+          <div class="score-row">
+            <span>Draws</span>
+            <strong id="score-draws">0</strong>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="new-round-btn" type="button">New Round</button>
+          <button id="reset-btn" type="button">Reset Scores</button>
+        </div>
       </section>
     </main>
 
     <footer>
-      <p>&copy; 2023 Mergington High School</p>
+      <p>&copy; 2026 Tick Tock Game</p>
     </footer>
 
     <script src="app.js"></script>

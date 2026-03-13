@@ -1,86 +1,131 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const activitiesList = document.getElementById("activities-list");
-  const activitySelect = document.getElementById("activity");
-  const signupForm = document.getElementById("signup-form");
-  const messageDiv = document.getElementById("message");
+  const WINNING_LINES = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+  ];
 
-  // Function to fetch activities from API
-  async function fetchActivities() {
-    try {
-      const response = await fetch("/activities");
-      const activities = await response.json();
+  const boardElement = document.getElementById("board");
+  const cells = Array.from(boardElement.querySelectorAll(".cell"));
+  const statusMessage = document.getElementById("status-message");
+  const scoreX = document.getElementById("score-x");
+  const scoreO = document.getElementById("score-o");
+  const scoreDraws = document.getElementById("score-draws");
+  const newRoundButton = document.getElementById("new-round-btn");
+  const resetButton = document.getElementById("reset-btn");
 
-      // Clear loading message
-      activitiesList.innerHTML = "";
+  let board = Array(9).fill("");
+  let currentPlayer = "X";
+  let gameOver = false;
+  const scores = {
+    X: 0,
+    O: 0,
+    draws: 0,
+  };
 
-      // Populate activities list
-      Object.entries(activities).forEach(([name, details]) => {
-        const activityCard = document.createElement("div");
-        activityCard.className = "activity-card";
-
-        const spotsLeft = details.max_participants - details.participants.length;
-
-        activityCard.innerHTML = `
-          <h4>${name}</h4>
-          <p>${details.description}</p>
-          <p><strong>Schedule:</strong> ${details.schedule}</p>
-          <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
-        `;
-
-        activitiesList.appendChild(activityCard);
-
-        // Add option to select dropdown
-        const option = document.createElement("option");
-        option.value = name;
-        option.textContent = name;
-        activitySelect.appendChild(option);
-      });
-    } catch (error) {
-      activitiesList.innerHTML = "<p>Failed to load activities. Please try again later.</p>";
-      console.error("Error fetching activities:", error);
-    }
+  function setStatus(message, styleClass) {
+    statusMessage.textContent = message;
+    statusMessage.className = `message ${styleClass}`;
   }
 
-  // Handle form submission
-  signupForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+  function updateScoreboard() {
+    scoreX.textContent = String(scores.X);
+    scoreO.textContent = String(scores.O);
+    scoreDraws.textContent = String(scores.draws);
+  }
 
-    const email = document.getElementById("email").value;
-    const activity = document.getElementById("activity").value;
+  function clearWinningStyles() {
+    cells.forEach((cell) => cell.classList.remove("winning-cell"));
+  }
 
-    try {
-      const response = await fetch(
-        `/activities/${encodeURIComponent(activity)}/signup?email=${encodeURIComponent(email)}`,
-        {
-          method: "POST",
-        }
-      );
+  function startNewRound() {
+    board = Array(9).fill("");
+    currentPlayer = "X";
+    gameOver = false;
 
-      const result = await response.json();
+    cells.forEach((cell) => {
+      cell.textContent = "";
+      cell.disabled = false;
+    });
 
-      if (response.ok) {
-        messageDiv.textContent = result.message;
-        messageDiv.className = "success";
-        signupForm.reset();
-      } else {
-        messageDiv.textContent = result.detail || "An error occurred";
-        messageDiv.className = "error";
+    clearWinningStyles();
+    setStatus(`Player ${currentPlayer}'s turn`, "info");
+  }
+
+  function getWinningLine() {
+    for (const [a, b, c] of WINNING_LINES) {
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        return [a, b, c];
       }
-
-      messageDiv.classList.remove("hidden");
-
-      // Hide message after 5 seconds
-      setTimeout(() => {
-        messageDiv.classList.add("hidden");
-      }, 5000);
-    } catch (error) {
-      messageDiv.textContent = "Failed to sign up. Please try again.";
-      messageDiv.className = "error";
-      messageDiv.classList.remove("hidden");
-      console.error("Error signing up:", error);
     }
+
+    return null;
+  }
+
+  function endRoundWithWinner(winningLine) {
+    gameOver = true;
+    winningLine.forEach((index) => {
+      cells[index].classList.add("winning-cell");
+    });
+
+    scores[currentPlayer] += 1;
+    updateScoreboard();
+    setStatus(`Player ${currentPlayer} wins this round!`, "success");
+  }
+
+  function endRoundAsDraw() {
+    gameOver = true;
+    scores.draws += 1;
+    updateScoreboard();
+    setStatus("This round is a draw.", "info");
+  }
+
+  function handleCellClick(event) {
+    const cell = event.currentTarget;
+    const index = Number(cell.dataset.index);
+
+    if (gameOver || board[index]) {
+      return;
+    }
+
+    board[index] = currentPlayer;
+    cell.textContent = currentPlayer;
+
+    const winningLine = getWinningLine();
+    if (winningLine) {
+      endRoundWithWinner(winningLine);
+      return;
+    }
+
+    if (board.every((value) => value !== "")) {
+      endRoundAsDraw();
+      return;
+    }
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    setStatus(`Player ${currentPlayer}'s turn`, "info");
+  }
+
+  function resetScores() {
+    scores.X = 0;
+    scores.O = 0;
+    scores.draws = 0;
+    updateScoreboard();
+    startNewRound();
+  }
+
+  cells.forEach((cell) => {
+    cell.addEventListener("click", handleCellClick);
   });
 
-  // Initialize app
-  fetchActivities();
+  newRoundButton.addEventListener("click", startNewRound);
+  resetButton.addEventListener("click", resetScores);
+
+  updateScoreboard();
+  startNewRound();
 });
