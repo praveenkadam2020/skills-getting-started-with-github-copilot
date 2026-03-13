@@ -1,50 +1,29 @@
-# Mergington High School Activities API
+# Tic-Tac-Toe (Local Web App)
 
-A super simple FastAPI application that allows students to view and sign up for extracurricular activities.
+This project provides a local Tic-Tac-Toe game using FastAPI to serve static files.
 
 ## Features
 
-- View all available extracurricular activities
-- Sign up for activities
+- 2-player mode (Player X vs Player O on the same machine)
+- Play vs computer mode
+- Automatic win/draw detection
+- New game/reset support
 
-## Getting Started
+## Run locally
 
-1. Install the dependencies:
+1. Install dependencies:
 
-   ```
-   pip install fastapi uvicorn
-   ```
-
-2. Run the application:
-
-   ```
-   python app.py
+   ```bash
+   pip install -r ../requirements.txt
    ```
 
-3. Open your browser and go to:
-   - API documentation: http://localhost:8000/docs
-   - Alternative documentation: http://localhost:8000/redoc
+2. Start the server from the `src` folder:
 
-## API Endpoints
+   ```bash
+   uvicorn app:app --reload
+   ```
 
-| Method | Endpoint                                                          | Description                                                         |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/activities`                                                     | Get all activities with their details and current participant count |
-| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+3. Open:
 
-## Data Model
-
-The application uses a simple data model with meaningful identifiers:
-
-1. **Activities** - Uses activity name as identifier:
-
-   - Description
-   - Schedule
-   - Maximum number of participants allowed
-   - List of student emails who are signed up
-
-2. **Students** - Uses email as identifier:
-   - Name
-   - Grade level
-
-All data is stored in memory, which means data will be reset when the server restarts.
+   - Game: http://localhost:8000/
+   - API docs (minimal): http://localhost:8000/docs

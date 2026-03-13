@@ -1,86 +1,191 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const activitiesList = document.getElementById("activities-list");
-  const activitySelect = document.getElementById("activity");
-  const signupForm = document.getElementById("signup-form");
-  const messageDiv = document.getElementById("message");
+  const WIN_PATTERNS = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+  ];
 
-  // Function to fetch activities from API
-  async function fetchActivities() {
-    try {
-      const response = await fetch("/activities");
-      const activities = await response.json();
+  const boardEl = document.getElementById("board");
+  const statusEl = document.getElementById("status");
+  const modeSelectEl = document.getElementById("mode-select");
+  const newGameBtn = document.getElementById("new-game-btn");
 
-      // Clear loading message
-      activitiesList.innerHTML = "";
+  let board = Array(9).fill("");
+  let currentPlayer = "X";
+  let gameMode = modeSelectEl.value;
+  let gameOver = false;
 
-      // Populate activities list
-      Object.entries(activities).forEach(([name, details]) => {
-        const activityCard = document.createElement("div");
-        activityCard.className = "activity-card";
-
-        const spotsLeft = details.max_participants - details.participants.length;
-
-        activityCard.innerHTML = `
-          <h4>${name}</h4>
-          <p>${details.description}</p>
-          <p><strong>Schedule:</strong> ${details.schedule}</p>
-          <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
-        `;
-
-        activitiesList.appendChild(activityCard);
-
-        // Add option to select dropdown
-        const option = document.createElement("option");
-        option.value = name;
-        option.textContent = name;
-        activitySelect.appendChild(option);
-      });
-    } catch (error) {
-      activitiesList.innerHTML = "<p>Failed to load activities. Please try again later.</p>";
-      console.error("Error fetching activities:", error);
+  function createBoardButtons() {
+    boardEl.innerHTML = "";
+    for (let i = 0; i < 9; i += 1) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell";
+      cell.dataset.index = i.toString();
+      cell.addEventListener("click", onCellClick);
+      boardEl.appendChild(cell);
     }
   }
 
-  // Handle form submission
-  signupForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+  function renderBoard() {
+    const cells = boardEl.querySelectorAll(".cell");
+    cells.forEach((cell) => {
+      const idx = Number(cell.dataset.index);
+      cell.textContent = board[idx];
+      cell.disabled = gameOver || board[idx] !== "" || (gameMode === "pvc" && currentPlayer === "O");
+    });
+  }
 
-    const email = document.getElementById("email").value;
-    const activity = document.getElementById("activity").value;
+  function isWinner(player) {
+    return WIN_PATTERNS.some((pattern) => pattern.every((index) => board[index] === player));
+  }
 
-    try {
-      const response = await fetch(
-        `/activities/${encodeURIComponent(activity)}/signup?email=${encodeURIComponent(email)}`,
-        {
-          method: "POST",
-        }
-      );
+  function isDraw() {
+    return board.every((value) => value !== "");
+  }
 
-      const result = await response.json();
-
-      if (response.ok) {
-        messageDiv.textContent = result.message;
-        messageDiv.className = "success";
-        signupForm.reset();
-      } else {
-        messageDiv.textContent = result.detail || "An error occurred";
-        messageDiv.className = "error";
-      }
-
-      messageDiv.classList.remove("hidden");
-
-      // Hide message after 5 seconds
-      setTimeout(() => {
-        messageDiv.classList.add("hidden");
-      }, 5000);
-    } catch (error) {
-      messageDiv.textContent = "Failed to sign up. Please try again.";
-      messageDiv.className = "error";
-      messageDiv.classList.remove("hidden");
-      console.error("Error signing up:", error);
+  function updateStatus() {
+    if (gameOver) {
+      return;
     }
+    if (gameMode === "pvc" && currentPlayer === "O") {
+      statusEl.textContent = "Computer is thinking...";
+      return;
+    }
+    statusEl.textContent = `Player ${currentPlayer}'s turn`;
+  }
+
+  function resetGame() {
+    board = Array(9).fill("");
+    currentPlayer = "X";
+    gameOver = false;
+    statusEl.textContent = "Player X's turn";
+    renderBoard();
+  }
+
+  function endGame(message) {
+    gameOver = true;
+    statusEl.textContent = message;
+    renderBoard();
+  }
+
+  function switchPlayer() {
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+  }
+
+  function getAvailableMoves() {
+    const moves = [];
+    board.forEach((value, index) => {
+      if (value === "") {
+        moves.push(index);
+      }
+    });
+    return moves;
+  }
+
+  function canWinWithMove(player, index) {
+    board[index] = player;
+    const winningMove = isWinner(player);
+    board[index] = "";
+    return winningMove;
+  }
+
+  function pickComputerMove() {
+    const availableMoves = getAvailableMoves();
+
+    for (const index of availableMoves) {
+      if (canWinWithMove("O", index)) {
+        return index;
+      }
+    }
+
+    for (const index of availableMoves) {
+      if (canWinWithMove("X", index)) {
+        return index;
+      }
+    }
+
+    if (availableMoves.includes(4)) {
+      return 4;
+    }
+
+    const corners = [0, 2, 6, 8].filter((index) => availableMoves.includes(index));
+    if (corners.length > 0) {
+      return corners[Math.floor(Math.random() * corners.length)];
+    }
+
+    return availableMoves[Math.floor(Math.random() * availableMoves.length)];
+  }
+
+  function makeMove(index) {
+    if (board[index] !== "" || gameOver) {
+      return false;
+    }
+
+    board[index] = currentPlayer;
+    renderBoard();
+
+    if (isWinner(currentPlayer)) {
+      endGame(
+        gameMode === "pvc" && currentPlayer === "O"
+          ? "Computer wins!"
+          : `Player ${currentPlayer} wins!`
+      );
+      return true;
+    }
+
+    if (isDraw()) {
+      endGame("It's a draw!");
+      return true;
+    }
+
+    switchPlayer();
+    updateStatus();
+    renderBoard();
+    return true;
+  }
+
+  function handleComputerTurn() {
+    if (gameMode !== "pvc" || gameOver || currentPlayer !== "O") {
+      return;
+    }
+    setTimeout(() => {
+      const move = pickComputerMove();
+      makeMove(move);
+    }, 350);
+  }
+
+  function onCellClick(event) {
+    if (gameOver) {
+      return;
+    }
+
+    const index = Number(event.currentTarget.dataset.index);
+    const didMove = makeMove(index);
+
+    if (didMove) {
+      handleComputerTurn();
+    }
+  }
+
+  modeSelectEl.addEventListener("change", () => {
+    gameMode = modeSelectEl.value;
+    resetGame();
+    updateStatus();
+    handleComputerTurn();
   });
 
-  // Initialize app
-  fetchActivities();
+  newGameBtn.addEventListener("click", () => {
+    resetGame();
+    updateStatus();
+    handleComputerTurn();
+  });
+
+  createBoardButtons();
+  resetGame();
 });
